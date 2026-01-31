@@ -1,0 +1,27 @@
+@import "tailwindcss";
+
+@theme {
+  --color-sky-light: #e0f2fe;
+  --color-sunny: #fbbf24;
+  --color-sunny-dark: #f59e0b;
+  --color-grass: #22c55e;
+  --color-coral: #f87171;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Nunito', 'Comic Sans MS', cursive, system-ui, sans-serif;
+  min-height: 100vh;
+  background: linear-gradient(180deg, #87CEEB 0%, #E0F4FF 100%);
+}
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
