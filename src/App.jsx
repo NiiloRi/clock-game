@@ -34,6 +34,8 @@ function App() {
     examCorrect,
     examFailed,
     timeLeft,
+    examCombo,
+    bonusTime,
     isExamUnlocked,
     startGame,
     startExam,
@@ -254,7 +256,7 @@ function App() {
 
               {/* Ajastin */}
               {!examFailed && lastResult === null && (
-                <Timer timeLeft={timeLeft} maxTime={FINAL_EXAM.timePerQuestion} />
+                <Timer timeLeft={timeLeft} maxTime={450} combo={examCombo} bonusTime={bonusTime} />
               )}
 
               {/* Epäonnistuminen */}

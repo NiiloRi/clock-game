@@ -49,7 +49,9 @@ export function useGameState() {
   const [examQuestion, setExamQuestion] = useState(0) // 0-29
   const [examCorrect, setExamCorrect] = useState(0)
   const [examFailed, setExamFailed] = useState(false)
-  const [timeLeft, setTimeLeft] = useState(FINAL_EXAM.timePerQuestion)
+  const [timeLeft, setTimeLeft] = useState(450) // Kokonaisaika 30 x 15s = 450s
+  const [examCombo, setExamCombo] = useState(0) // Combo loppukokeessa
+  const [bonusTime, setBonusTime] = useState(0) // Näytetään kun saa bonusaikaa
   const timerRef = useRef(null)
 
   // Tallenna edistyminen
@@ -57,9 +59,9 @@ export function useGameState() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(savedState))
   }, [savedState])
 
-  // Ajastin loppukokeessa
+  // Ajastin loppukokeessa - kokonaisaika koko kokeelle
   useEffect(() => {
-    if (gameScreen === 'exam' && !examFailed && lastResult === null) {
+    if (gameScreen === 'exam' && !examFailed) {
       timerRef.current = setInterval(() => {
         setTimeLeft(prev => {
           if (prev <= 1) {
@@ -79,7 +81,7 @@ export function useGameState() {
         }
       }
     }
-  }, [gameScreen, examQuestion, examFailed, lastResult])
+  }, [gameScreen, examFailed])
 
   // Generoi uusi kysymys
   const generateQuestion = useCallback((level = currentLevel) => {
@@ -109,7 +111,7 @@ export function useGameState() {
     setCurrentTime(time)
     setAnswers(allAnswers)
     setLastResult(null)
-    setTimeLeft(FINAL_EXAM.timePerQuestion)
+    setBonusTime(0)
   }, [])
 
   // Tarkista vastaus (normaali peli)
@@ -218,11 +220,6 @@ export function useGameState() {
 
   // Tarkista loppukoevastaus
   const checkExamAnswer = useCallback((selectedHours, selectedMinutes) => {
-    // Pysäytä ajastin
-    if (timerRef.current) {
-      clearInterval(timerRef.current)
-    }
-
     const isCorrect = selectedHours === currentTime.hours &&
                       selectedMinutes === currentTime.minutes
 
@@ -231,9 +228,22 @@ export function useGameState() {
       const newCorrect = examCorrect + 1
       setExamCorrect(newCorrect)
 
+      // Päivitä combo
+      const newCombo = examCombo + 1
+      setExamCombo(newCombo)
+
+      // 5 kombosta +10 sekuntia bonusaikaa
+      if (newCombo > 0 && newCombo % 5 === 0) {
+        setTimeLeft(prev => prev + 10)
+        setBonusTime(10)
+      }
+
       // Tarkista onko koe läpäisty
       if (examQuestion + 1 >= FINAL_EXAM.totalQuestions) {
         // LÄPÄISTY!
+        if (timerRef.current) {
+          clearInterval(timerRef.current)
+        }
         setTimeout(() => {
           const newAchievementsList = []
           const currentAchievements = [...savedState.achievements]
@@ -266,10 +276,15 @@ export function useGameState() {
         }, 1000)
       }
     } else {
+      // Väärä vastaus - combo nollautuu
+      setExamCombo(0)
       setLastResult('wrong')
       setExamFailed(true)
+      if (timerRef.current) {
+        clearInterval(timerRef.current)
+      }
     }
-  }, [currentTime, examCorrect, examQuestion, savedState, generateExamQuestion])
+  }, [currentTime, examCorrect, examQuestion, examCombo, savedState, generateExamQuestion])
 
   // Aloita peli
   const startGame = useCallback((level) => {
@@ -285,7 +300,9 @@ export function useGameState() {
     setExamQuestion(0)
     setExamCorrect(0)
     setExamFailed(false)
-    setTimeLeft(FINAL_EXAM.timePerQuestion)
+    setExamCombo(0)
+    setBonusTime(0)
+    setTimeLeft(450) // 30 x 15s = 450s kokonaisaika
     setGameScreen('exam')
     generateExamQuestion()
   }, [generateExamQuestion])
@@ -345,6 +362,8 @@ export function useGameState() {
     examCorrect,
     examFailed,
     timeLeft,
+    examCombo,
+    bonusTime,
     isExamUnlocked,
 
     // Toiminnot
